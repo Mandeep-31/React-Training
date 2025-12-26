@@ -186,24 +186,41 @@ function App() {
   const [quotes, setQuotes] = useState([]);
   const [character, setCharacter] = useState("Luffy");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const fetchQuote = async (Chname) => {
+  const fetchQuote = async (e) => {
     try {
+      e.preventDefault();
       setLoading(true);
+      setError(null);
+
       const response = await fetch(
-        `https://yurippe.vercel.app/api/quotes?character=${Chname}&random=5`
+        `https://yurippe.vercel.app/api/quotes?character=${character}&random=5`
       );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch quotes");
+      }
+
       const data = await response.json();
+
+      if (!data || data.length === 0) {
+        throw new Error("No quotes found for this character");
+      }
+
       setQuotes(data);
-    } catch (error) {
-      console.error("Error fetching quotes", error);
+    } catch (err) {
+      setError(err.message);
+      setQuotes([]);
     } finally {
       setLoading(false);
     }
   };
+
+  // Enter key handler
   const handleKeyDown = (e) => {
     if (e.key === "Enter") {
-      fetchQuote(character);
+      fetchQuote();
     }
   };
 
@@ -219,9 +236,16 @@ function App() {
         onChange={(e) => setCharacter(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="Enter character name"
+        disabled={loading}
       />
 
+      {/* Button trigger */}
+      <button onClick={fetchQuote} disabled={loading}>
+        Get Quotes
+      </button>
+
       {loading && <p>Loading...</p>}
+      {error && <p style={{ color: "red" }}>{error}</p>}
 
       <ol>
         {quotes.map((quote, index) => (
